@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo tiến độ – S1 Mê Kông – W26/2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: radial-gradient(120% 80% at 50% 0%, #EEF3F6 0%, #E6ECF1 100%);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: #15293C;
+  padding: 78px 0 60px;
+}
+.mono { font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
+#bc-root { width: min(1100px, 94vw); margin: 0 auto; }
+
+.card { background:#fff; border:1px solid #E1E8ED; border-radius:16px; box-shadow:0 1px 2px rgba(16,42,67,.05),0 8px 22px rgba(16,42,67,.05); }
+.section-title { font-size:11px; font-weight:700; letter-spacing:1.6px; text-transform:uppercase; color:#7E8FA0; display:flex; align-items:center; gap:9px; margin:26px 0 11px 2px; }
+.section-title::before { content:''; width:4px; height:15px; background:#00A88D; border-radius:2px; }
+.section-title.danger::before { background:#D64550; }
+
+#week-tabs { position:fixed; top:18px; left:18px; z-index:50; display:flex; align-items:center; gap:6px; background:#fff; border:1px solid #E1E8ED; border-radius:14px; padding:6px; box-shadow:0 4px 18px rgba(16,42,67,.12); max-width:60vw; overflow-x:auto; }
+.week-tab { font-family:"IBM Plex Mono",monospace; font-size:12px; font-weight:600; color:#7E8FA0; background:transparent; border:none; border-radius:9px; padding:7px 13px; cursor:pointer; white-space:nowrap; transition:all .15s; position:relative; }
+.week-tab:hover { background:#F4F7F9; color:#3D5167; }
+.week-tab.active { background:#1B3A5B; color:#fff; }
+.week-tab .wt-del { display:none; margin-left:7px; color:#FFB3BA; font-weight:700; }
+body.edit-mode .week-tab .wt-del { display:inline; }
+.week-tab .wt-del:hover { color:#fff; }
+.week-add { width:30px; height:30px; border-radius:9px; border:1.5px dashed #C7D6E0; background:transparent; color:#8C9BAB; font-size:16px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all .15s; }
+.week-add:hover { border-color:#00A88D; color:#00876F; background:#F4F7F9; }
+
+#export-btn { position:fixed; top:18px; right:178px; z-index:50; display:flex; align-items:center; gap:7px; background:#1B3A5B; color:#fff; border:none; border-radius:30px; padding:11px 18px; font-size:12.5px; font-weight:700; font-family:inherit; cursor:pointer; box-shadow:0 4px 18px rgba(16,42,67,.18); transition:background .15s,transform .15s; }
+#export-btn:hover { background:#0E2238; transform:translateY(-1px); }
+#export-btn svg { width:14px; height:14px; }
+
+#edit-toggle { position:fixed; top:18px; right:18px; z-index:50; display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #E1E8ED; border-radius:30px; padding:6px 8px 6px 16px; box-shadow:0 4px 18px rgba(16,42,67,.12); }
+#edit-toggle .lbl { font-size:12px; font-weight:700; color:#3D5167; }
+.switch { position:relative; width:42px; height:24px; border-radius:30px; background:#CBD9E2; cursor:pointer; transition:background .2s; flex-shrink:0; }
+.switch.on { background:#00A88D; }
+.switch .knob { position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:left .2s; }
+.switch.on .knob { left:21px; }
+body.edit-mode #edit-toggle .lbl::after { content:' BẬT'; color:#00876F; }
+body:not(.edit-mode) #edit-toggle .lbl::after { content:' TẮT'; color:#94A4B5; }
+
+[data-edit] { border-radius:5px; padding:1px 4px; margin:-1px -4px; }
+body.edit-mode [data-edit] { cursor:text; }
+body.edit-mode [data-edit]:hover { background:#E8F6F2; box-shadow:0 0 0 1px #B8E3D8; }
+body.edit-mode [data-edit]:focus { outline:none; background:#E8F6F2; box-shadow:0 0 0 1.5px #00A88D; }
+body:not(.edit-mode) [data-edit] { pointer-events:none; }
+
+.del-btn, .add-btn, select.status-select { display:none; }
+body.edit-mode .del-btn { display:flex; }
+body.edit-mode .add-btn { display:flex; }
+body.edit-mode select.status-select { display:inline; }
+body.edit-mode .badge-text { display:none; }
+body:not(.edit-mode) select.status-select { display:none; }
+
+.del-btn { align-items:center; justify-content:center; width:24px; height:24px; border-radius:7px; border:none; background:#FCEEEF; color:#D64550; cursor:pointer; font-size:13px; flex-shrink:0; transition:background .15s,opacity .15s; opacity:0; }
+.del-btn:hover { background:#F8D7DA; }
+.row:hover .del-btn, .gd-row:hover .del-btn, .phanhe-row:hover .del-btn, .cv-row:hover .del-btn, .kh-item:hover .del-btn, .hl-box:hover .del-btn { opacity:1; }
+
+.add-btn { align-items:center; justify-content:center; gap:7px; padding:9px 12px; border-radius:10px; border:1.5px dashed #C7D6E0; background:transparent; color:#8C9BAB; font-size:12.5px; font-weight:600; font-family:inherit; cursor:pointer; width:100%; transition:all .15s; }
+.add-btn:hover { background:#F4F7F9; color:#00876F; border-color:#00A88D; }
+
+.badge { display:inline-flex; align-items:center; font-size:11px; font-weight:700; padding:4px 10px; border-radius:6px; }
+.badge.done { background:#E2F5F0; color:#00876F; }
+.badge.doing { background:#FEF3D7; color:#B87A00; }
+.badge.todo { background:#F4F7F9; color:#94A4B5; }
+select.status-select { border:none; background:transparent; font-size:11px; font-weight:700; color:inherit; cursor:pointer; outline:none; font-family:inherit; }
+
+.gd-row { display:grid; grid-template-columns:54px 1fr 130px 26px; gap:12px; align-items:center; padding:11px 18px; border-bottom:1px solid #EEF2F5; font-size:13px; }
+.gd-row:last-child { border-bottom:none; }
+.gd-label { font-weight:700; color:#94A4B5; font-size:12px; }
+.gd-name { font-weight:600; font-size:13px; color:#243B53; }
+.gd-note { font-size:11px; color:#94A4B5; display:block; margin-top:2px; }
+
+.phanhe-row { display:grid; grid-template-columns:170px 1fr 100px 90px 26px; gap:12px; align-items:center; padding:11px 18px; border-bottom:1px solid #EEF2F5; font-size:12px; }
+.phanhe-row:last-child { border-bottom:none; }
+.pct-bar { height:5px; background:#E6ECF1; border-radius:3px; overflow:hidden; margin-top:5px; }
+.pct-fill { height:100%; background:#00A88D; border-radius:3px; }
+.pct-fill.warn { background:#E0992A; }
+
+.cv-row { display:grid; grid-template-columns:1fr 1.2fr 130px 26px; gap:12px; align-items:start; padding:12px 18px; border-bottom:1px solid #EEF2F5; font-size:13px; }
+.cv-row:last-child { border-bottom:none; }
+
+.table-header { background:#F8FAFB; font-size:10.5px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:#9AA8B6; border-bottom:1px solid #E1E8ED; padding:10px 18px; }
+
+.kh-item { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid #EEF2F5; }
+.kh-item:last-child { border-bottom:none; }
+.kh-date { font-size:12px; font-weight:700; color:#1B3A5B; min-width:46px; padding-top:2px; }
+.kh-text { flex:1; font-size:13px; color:#3D5167; line-height:1.55; }
+
+.hl-box { background:#fff; border:1px solid #C9E9E0; border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:5px; box-shadow:0 1px 2px rgba(0,168,141,.05); }
+.hl-top { display:flex; justify-content:space-between; align-items:center; }
+.hl-tag { font-size:10px; font-weight:700; color:#00876F; text-transform:uppercase; letter-spacing:.6px; }
+.hl-text { font-size:13px; color:#243B53; line-height:1.6; }
+
+.row { display:flex; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:1px solid #EEF2F5; }
+.row:last-child { border-bottom:none; }
+.row-num { min-width:23px; height:23px; border-radius:7px; background:#D64550; color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; margin-top:1px; }
+.row-text { flex:1; font-size:13px; color:#3D5167; line-height:1.6; }
+
+.footer-tag { text-align:center; font-size:11px; color:#B0BCC8; font-family:"IBM Plex Mono",monospace; padding:18px 0 0; letter-spacing:.5px; }
+
+@media print {
+  #edit-toggle, .add-btn, .del-btn, select.status-select, #week-tabs, #export-btn { display:none !important; }
+  body { background:#fff !important; padding:0 !important; }
+  #bc-root { width:100% !important; }
+  .card { box-shadow:none !important; border:1px solid #DCE3E8 !important; }
+  .badge-text { display:inline !important; }
+  .section-title { break-after:avoid; page-break-after:avoid; }
+  .card, .hl-box, .gd-row, .cv-row, .phanhe-row, .kh-item, .row { break-inside:avoid; page-break-inside:avoid; }
+  @page { size: A4; margin: 14mm 10mm; }
+}
+</style>
+</head>
+<body>
+
+<div id="week-tabs"></div>
+
+<button id="export-btn" onclick="exportPDF()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+  Xuất PDF
+</button>
+
+<div id="edit-toggle">
+  <span class="lbl">Chỉnh sửa</span>
+  <div class="switch" id="switchBtn" onclick="toggleEdit()"><div class="knob"></div></div>
+</div>
+
+<div id="bc-root">
+
+  <div class="card" style="position:relative;padding:24px 28px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;">
+    <div style="position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#00A88D 0%,#1FB6A0 35%,#1B3A5B 100%);"></div>
+    <div style="display:flex;align-items:center;gap:24px;">
+      <div class="mono" style="font-size:22px;font-weight:600;color:#102A43;letter-spacing:2px;">BRAVO</div>
+      <div style="width:1px;height:48px;background:#E6ECF1;"></div>
+      <div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:3px;color:#00A88D;text-transform:uppercase;margin-bottom:5px;">Báo cáo tiến độ triển khai</div>
+        <div style="font-size:23px;font-weight:800;color:#102A43;letter-spacing:-.5px;">BRAVO 10 ERP – S1 Mê Kông</div>
+        <div style="font-size:12.5px;color:#64798F;margin-top:4px;">Công ty CP Đầu tư Xây dựng Số 1 Mê Kông &nbsp;·&nbsp; HĐ BRAVO-S1MK/MNCCNP1/20251211</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:stretch;gap:16px;">
+      <div style="display:flex;flex-direction:column;justify-content:center;text-align:right;font-size:12px;">
+        <div style="color:#94A4B5;margin-bottom:5px;">Kính gửi</div>
+        <div style="font-weight:700;font-size:14px;color:#243B53;">BLĐ Dự án</div>
+        <div style="font-size:11.5px;color:#94A4B5;margin-top:2px;">Đại diện Bên B: Thái Phương Bắc</div>
+      </div>
+      <div style="background:linear-gradient(160deg,#1B3A5B,#0E2238);border-radius:13px;padding:13px 20px;color:#fff;text-align:center;min-width:148px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 6px 16px rgba(14,34,56,.22);">
+        <div class="mono" id="weekBadge" style="font-size:24px;font-weight:600;letter-spacing:.5px;">W26<span style="opacity:.5;font-size:15px;">/53</span></div>
+        <div class="mono" id="weekDateRange" data-edit contenteditable="false" onblur="W().dateRange=this.textContent;saveWeeks()" style="font-size:11.5px;color:#7FE3D2;margin-top:3px;">22 – 26 / 06 / 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:16px;">
+    <div class="card" style="padding:17px 19px;position:relative;overflow:hidden;">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:#1B3A5B;"></div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.5px;color:#7E8FA0;text-transform:uppercase;">Tổng phân hệ</div>
+      <div class="mono" id="kpiPhanHe" style="font-size:36px;font-weight:600;color:#102A43;line-height:1;margin-top:9px;">10</div>
+      <div style="font-size:11.5px;color:#64798F;margin-top:8px;">Phạm vi dự án</div>
+    </div>
+    <div class="card" style="padding:17px 19px;position:relative;overflow:hidden;">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:#00A88D;"></div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.5px;color:#7E8FA0;text-transform:uppercase;">Tasks hoàn thành</div>
+      <div class="mono" id="kpiDone" style="font-size:36px;font-weight:600;color:#00876F;line-height:1;margin-top:9px;">262</div>
+      <div style="font-size:11.5px;color:#64798F;margin-top:8px;"><span id="kpiTotalTasks">/ 349</span> tasks tổng</div>
+    </div>
+    <div class="card" style="padding:17px 19px;position:relative;overflow:hidden;">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:#E0992A;"></div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.5px;color:#7E8FA0;text-transform:uppercase;">Tiến độ chung</div>
+      <div class="mono" style="font-size:36px;font-weight:600;color:#102A43;line-height:1;margin-top:9px;"><span id="kpiPct">75</span><span style="font-size:20px;color:#94A4B5;">%</span></div>
+      <div style="font-size:11.5px;color:#64798F;margin-top:8px;">Tính từ tasks xác nhận</div>
+    </div>
+    <div class="card" style="padding:17px 19px;position:relative;overflow:hidden;">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:#00A88D;"></div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.5px;color:#7E8FA0;text-transform:uppercase;">Giai đoạn hiện tại</div>
+      <div data-edit contenteditable="false" id="kpiCurrentPhase" onblur="W().kpiGD=this.textContent;saveWeeks()" style="font-size:18px;font-weight:800;color:#102A43;line-height:1.2;margin-top:10px;">GĐ4 + GĐ5</div>
+      <div data-edit contenteditable="false" id="kpiCurrentPhaseNote" onblur="W().kpiGDNote=this.textContent;saveWeeks()" style="font-size:11.5px;color:#64798F;margin-top:8px;">Lập trình · Danh mục</div>
+    </div>
+    <div class="card" style="padding:17px 19px;position:relative;overflow:hidden;background:linear-gradient(180deg,#F6FBFA,#ECF7F4);border:1px solid #C0E5DC;">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:#00A88D;"></div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:.5px;color:#00876F;text-transform:uppercase;">Demo tuần này</div>
+      <div class="mono" data-edit contenteditable="false" id="kpiDemoCount" onblur="W().kpiDemo=this.textContent;saveWeeks()" style="font-size:36px;font-weight:600;color:#00A88D;line-height:1;margin-top:9px;">4</div>
+      <div style="font-size:11.5px;color:#009E83;margin-top:8px;font-weight:600;">Phân hệ hoàn thành ✓</div>
+    </div>
+  </div>
+
+  <div class="section-title">Điểm nổi bật trong tuần</div>
+  <div id="highlight-list" style="display:flex;flex-direction:column;gap:10px"></div>
+  <button class="add-btn" style="margin-top:10px" onclick="addHighlight()">+ Thêm điểm nổi bật</button>
+
+  <div class="section-title">Tổng quan tiến độ dự án</div>
+  <div class="card" style="overflow:hidden">
+    <div class="gd-row table-header" style="border-radius:16px 16px 0 0"><div>GĐ</div><div>Kế hoạch theo giai đoạn</div><div>Trạng thái</div><div></div></div>
+    <div id="gd-list"></div>
+  </div>
+  <button class="add-btn" style="margin-top:10px" onclick="addGD()">+ Thêm giai đoạn</button>
+
+  <div class="section-title" id="cvSectionTitle">Báo cáo công việc tuần 22–26/06/2026</div>
+  <div class="card" style="overflow:hidden">
+    <div class="cv-row table-header"><div>Nội dung</div><div>Kết quả thực hiện</div><div>Trạng thái</div><div></div></div>
+    <div id="cv-list"></div>
+  </div>
+  <button class="add-btn" style="margin-top:10px" onclick="addCV()">+ Thêm đầu việc</button>
+
+  <div class="section-title">Tiến độ theo phân hệ</div>
+  <div class="card" style="overflow:hidden">
+    <div class="phanhe-row table-header"><div>Phân hệ</div><div>Ghi chú</div><div>Tasks</div><div>%</div><div></div></div>
+    <div id="ph-list"></div>
+  </div>
+  <button class="add-btn" style="margin-top:10px" onclick="addPH()">+ Thêm phân hệ</button>
+
+  <div class="section-title" id="khSectionTitle">Kế hoạch tuần sau (29/06–04/07/2026)</div>
+  <div class="card" style="padding:6px 18px">
+    <div id="kh-list"></div>
+  </div>
+  <button class="add-btn" style="margin-top:10px" onclick="addKH()">+ Thêm mục kế hoạch</button>
+
+  <div class="section-title danger">Vấn đề cần BLĐ lưu ý & hỗ trợ</div>
+  <div class="card" style="padding:6px 18px;background:linear-gradient(180deg,#FFF8F8,#FCEEEF);border-color:#F1C7CB">
+    <div id="vd-list"></div>
+  </div>
+  <button class="add-btn" style="margin-top:10px;border-color:#F1C7CB" onclick="addVD()">+ Thêm vấn đề</button>
+
+  <div class="footer-tag">HC_S1MEKONG_BC_tuan · Tuần 22–26/06/2026 · Trang 1/1</div>
+
+</div>
+
+<script>
+let editMode = false;
+function toggleEdit(){
+  editMode = !editMode;
+  document.body.classList.toggle('edit-mode', editMode);
+  document.getElementById('switchBtn').classList.toggle('on', editMode);
+  document.querySelectorAll('[data-edit]').forEach(el => el.setAttribute('contenteditable', editMode ? 'true' : 'false'));
+  renderWeekTabs();
+}
+
+// ---------- Cấu trúc mục cố định (giữ nguyên giữa các tuần) ----------
+const GD_TEMPLATE = [
+  {id:'GĐ1',name:'Ký kết hợp đồng & thành lập ban dự án'},
+  {id:'GĐ2',name:'Khảo sát chi tiết nghiệp vụ'},
+  {id:'GĐ3',name:'Thống nhất nghiệp vụ & giải pháp kỹ thuật'},
+  {id:'GĐ4',name:'Xây dựng lập trình phần mềm BRAVO'},
+  {id:'GĐ5',name:'Xây dựng hệ thống danh mục quản trị'},
+  {id:'GĐ6',name:'Triển khai đào tạo người dùng'},
+  {id:'GĐ7–9',name:'Nghiệm thu (UAT) · Báo cáo quản trị · Nghiệm thu toàn bộ'}
+];
+const PH_TEMPLATE = [
+  'Quản lý Kinh doanh','Quản lý Sản xuất','Kiểm soát Chất lượng','Quản lý Xe + MMTB',
+  'Quản lý Thi công dự án','Quản lý Văn phòng số','Quản lý Nhân sự – Tiền lương',
+  'Quản lý Công việc','Ứng dụng mở rộng','Tài chính – Kế toán'
+];
+
+function blankWeekData(weekLabel, dateRange){
+  return {
+    weekLabel: weekLabel || 'W00/53',
+    dateRange: dateRange || '— – — / — / 2026',
+    kpiGD: GD_TEMPLATE.length+' + (chọn)',
+    kpiGDNote: '',
+    kpiDemo: '0',
+    highlights: [],
+    gdData: GD_TEMPLATE.map(g=>({id:g.id,name:g.name,status:'todo',note:''})),
+    cvData: [],
+    phData: PH_TEMPLATE.map(n=>({name:n,done:0,total:0,note:''})),
+    khData: [],
+    vdData: []
+  };
+}
+
+// ---------- Dữ liệu tuần W26 mặc định ----------
+const W26 = {
+  weekLabel:'W26/53', dateRange:'22 – 26 / 06 / 2026',
+  kpiGD:'GĐ4 + GĐ5', kpiGDNote:'Lập trình · Danh mục', kpiDemo:'4',
+  highlights:[
+    {tag:'Demo phân hệ',text:'Hoàn thành demo Xe & MMTB, Nhân sự – Lương, Văn phòng số, Quản lý công việc'},
+    {tag:'Import Master Data',text:'Import danh mục đối tượng, khoản mục phí, vị trí công việc — hỗ trợ nhập liệu thực tế'},
+    {tag:'Phối hợp 2 bên',text:'Hai bên cùng phối hợp hoàn thành dự án đúng tiến độ đề ra; thu thập & xử lý số dư đầu kỳ'}
+  ],
+  gdData:[
+    {id:'GĐ1',name:'Ký kết hợp đồng & thành lập ban dự án',status:'done',note:''},
+    {id:'GĐ2',name:'Khảo sát chi tiết nghiệp vụ',status:'done',note:''},
+    {id:'GĐ3',name:'Thống nhất nghiệp vụ & giải pháp kỹ thuật',status:'done',note:'HT 01/6/2026'},
+    {id:'GĐ4',name:'Xây dựng lập trình phần mềm BRAVO',status:'doing',note:'DK hoàn thành 30/6/2026'},
+    {id:'GĐ5',name:'Xây dựng hệ thống danh mục quản trị',status:'doing',note:'Import dữ liệu'},
+    {id:'GĐ6',name:'Triển khai đào tạo người dùng',status:'todo',note:'DK: 01–10/7/2026'},
+    {id:'GĐ7–9',name:'Nghiệm thu (UAT) · Báo cáo quản trị · Nghiệm thu toàn bộ',status:'todo',note:'DK nghiệm thu: 30/10/2026'}
+  ],
+  cvData:[
+    {nd:'Bộ giải pháp thực hiện chương trình',kq:'Xử lý các nội dung tồn đọng với phòng ban. Trình ký Bộ giải pháp thực hiện.',tt:'doing'},
+    {nd:'Demo chương trình',kq:'Demo Xe & MMTB, Văn phòng số, Nhân sự – Lương. Xác nhận nội dung cần chỉnh sửa theo quy trình thực tế.',tt:'doing'},
+    {nd:'Xây dựng Master Data',kq:'Import: danh mục đối tượng, khoản mục phí, vị trí công việc. Thu thập & xử lý số dư đầu kỳ.',tt:'doing'}
+  ],
+  phData:[
+    {name:'Quản lý Kinh doanh',done:28,total:47,note:'Chỉnh sửa sau demo BTTP & BTCK'},
+    {name:'Quản lý Sản xuất',done:45,total:57,note:'Demo phân hệ'},
+    {name:'Kiểm soát Chất lượng',done:8,total:16,note:'Chỉnh sửa phiếu kiểm tra'},
+    {name:'Quản lý Xe + MMTB',done:47,total:67,note:'Kiểm thử tổng thể'},
+    {name:'Quản lý Thi công dự án',done:55,total:68,note:'Chỉnh sửa BC kế hoạch thu tiền'},
+    {name:'Quản lý Văn phòng số',done:30,total:43,note:'Chỉnh sửa quy trình'},
+    {name:'Quản lý Nhân sự – Tiền lương',done:33,total:58,note:'Chỉnh sửa sau demo'},
+    {name:'Quản lý Công việc',done:6,total:9,note:'Chỉnh sửa tích hợp'},
+    {name:'Ứng dụng mở rộng',done:4,total:7,note:'Kết nối GPS, tổng hợp dữ liệu'},
+    {name:'Tài chính – Kế toán',done:6,total:7,note:'Kiểm thử tổng thể'}
+  ],
+  khData:[
+    {date:'01/07',text:'Demo Mua hàng + Kho'},
+    {date:'02/07',text:'Demo Sản xuất + Kinh doanh (BTCK + KD khác)'},
+    {date:'03/07',text:'Demo Thi công dự án + Kế toán'},
+    {date:'',text:'BRAVO tiếp tục chỉnh sửa chương trình cho các phân hệ theo kế hoạch. Kiểm thử các phân hệ đã hoàn thành & đối soát dữ liệu sau import.'}
+  ],
+  vdData:[
+    {text:'Cung cấp & rà soát dữ liệu: S1 và BRAVO phối hợp import danh mục, số dư đầu kỳ để đảm bảo tiến độ đào tạo & go-live đúng hạn.'},
+    {text:'GĐ4 phải hoàn thành đúng hạn 30/6/2026 để đảm bảo đào tạo người dùng diễn ra 01–10/7/2026 theo kế hoạch.'},
+    {text:'Trình ký Bộ giải pháp thực hiện: Hai bên xác nhận nội dung chỉnh sửa chương trình và đảm bảo tiến độ dự án.'}
+  ]
+};
+
+// ---------- Quản lý nhiều tuần ----------
+const STORAGE_KEY = 'bravo_s1mk_weeks_v1';
+let weeks = {};       // { 'W26': {...weekData} }
+let weekOrder = [];    // ['W26','W27',...]
+let currentWeek = 'W26';
+
+function loadWeeks(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      weeks = parsed.weeks; weekOrder = parsed.order; currentWeek = parsed.current;
+      return;
+    }
+  }catch(e){}
+  weeks = {'W26': W26};
+  weekOrder = ['W26'];
+  currentWeek = 'W26';
+}
+function saveWeeks(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({weeks, order:weekOrder, current:currentWeek})); }catch(e){}
+}
+
+function renderWeekTabs(){
+  const el = document.getElementById('week-tabs');
+  el.innerHTML = weekOrder.map(k=>`
+    <button class="week-tab${k===currentWeek?' active':''}" onclick="switchWeek('${k}')">
+      ${k}${weekOrder.length>1?`<span class="wt-del" onclick="event.stopPropagation();delWeek('${k}')" title="Xóa tuần">✕</span>`:''}
+    </button>`).join('') + `<button class="week-add" onclick="addWeek()" title="Thêm tuần mới">+</button>`;
+}
+
+function switchWeek(k){
+  saveCurrentWeekFromDOM_noop(); // dữ liệu đã lưu live qua onblur, không cần thêm
+  currentWeek = k;
+  saveWeeks();
+  renderAll();
+  renderWeekTabs();
+}
+function saveCurrentWeekFromDOM_noop(){}
+
+function addWeek(){
+  // tìm số tuần kế tiếp dựa trên tuần cuối cùng trong order
+  const lastKey = weekOrder[weekOrder.length-1];
+  const lastNum = parseInt((lastKey.match(/\d+/)||['26'])[0]) || 26;
+  const newNum = lastNum + 1;
+  const newKey = 'W'+newNum;
+  if(weeks[newKey]){ switchWeek(newKey); return; }
+  weeks[newKey] = blankWeekData(newKey+'/53', '— – — / — / 2026');
+  weekOrder.push(newKey);
+  currentWeek = newKey;
+  saveWeeks();
+  renderAll();
+  renderWeekTabs();
+  editMode = true;
+  document.body.classList.add('edit-mode');
+  document.getElementById('switchBtn').classList.add('on');
+  document.querySelectorAll('[data-edit]').forEach(el => el.setAttribute('contenteditable','true'));
+}
+
+function delWeek(k){
+  if(weekOrder.length<=1) return;
+  if(!confirm(`Xóa tuần ${k}? Hành động này không thể hoàn tác.`)) return;
+  delete weeks[k];
+  weekOrder = weekOrder.filter(w=>w!==k);
+  if(currentWeek===k) currentWeek = weekOrder[0];
+  saveWeeks();
+  renderAll();
+  renderWeekTabs();
+}
+
+function W(){ return weeks[currentWeek]; }
+
+function ed(){ return editMode ? 'true' : 'false'; }
+function del(arr,i,fn){ arr.splice(i,1); fn(); updateKPIs(); saveWeeks(); }
+
+function statusBadge(s,i,type){
+  const opts={done:'Hoàn thành',doing:'Đang thực hiện',todo:'Chưa bắt đầu'};
+  const label=opts[s];
+  return `<span class="badge ${s}">
+    <span class="badge-text">${label}</span>
+    <select class="status-select" onchange="chgStatus('${type}',${i},this.value)">${Object.entries(opts).map(([v,l])=>`<option value="${v}"${s===v?' selected':''}>${l}</option>`).join('')}</select>
+  </span>`;
+}
+function chgStatus(type,i,v){
+  if(type==='gd'){W().gdData[i].status=v;renderGD();}
+  if(type==='cv'){W().cvData[i].tt=v;renderCV();}
+  saveWeeks();
+}
+
+function renderHeader(){
+  const w = W();
+  document.getElementById('weekBadge').innerHTML = `${currentWeek}<span style="opacity:.5;font-size:15px;">/53</span>`;
+  document.getElementById('weekDateRange').textContent = w.dateRange;
+  document.getElementById('cvSectionTitle').textContent = `Báo cáo công việc ${currentWeek.replace('W','tuần ')}`;
+  document.getElementById('khSectionTitle').textContent = `Kế hoạch tuần sau`;
+  document.getElementById('kpiCurrentPhase').textContent = w.kpiGD;
+  document.getElementById('kpiCurrentPhaseNote').textContent = w.kpiGDNote;
+  document.getElementById('kpiDemoCount').textContent = w.kpiDemo;
+}
+
+function renderHL(){
+  const w=W();
+  document.getElementById('highlight-list').innerHTML=w.highlights.map((h,i)=>`
+    <div class="hl-box">
+      <div class="hl-top">
+        <span data-edit contenteditable="${ed()}" class="hl-tag" onblur="W().highlights[${i}].tag=this.textContent;saveWeeks()">${h.tag}</span>
+        <button class="del-btn" onclick="del(W().highlights,${i},renderHL)" title="Xóa">✕</button>
+      </div>
+      <div class="hl-text"><span data-edit contenteditable="${ed()}" onblur="W().highlights[${i}].text=this.textContent;saveWeeks()">${h.text}</span></div>
+    </div>`).join('') || (editMode ? '' : `<div style="font-size:13px;color:#B0BCC8;padding:8px 2px;">Chưa có điểm nổi bật nào</div>`);
+}
+function addHighlight(){W().highlights.push({tag:'Tiêu đề mới',text:'Mô tả nội dung'});renderHL();saveWeeks();}
+
+function renderGD(){
+  const w=W();
+  document.getElementById('gd-list').innerHTML=w.gdData.map((g,i)=>`
+    <div class="gd-row">
+      <div class="gd-label"><span data-edit contenteditable="${ed()}" onblur="W().gdData[${i}].id=this.textContent;saveWeeks()">${g.id}</span></div>
+      <div>
+        <span data-edit contenteditable="${ed()}" class="gd-name" onblur="W().gdData[${i}].name=this.textContent;saveWeeks()">${g.name}</span>
+        <span data-edit contenteditable="${ed()}" class="gd-note" onblur="W().gdData[${i}].note=this.textContent;saveWeeks()">${g.note||''}</span>
+      </div>
+      ${statusBadge(g.status,i,'gd')}
+      <button class="del-btn" onclick="del(W().gdData,${i},renderGD)" title="Xóa">✕</button>
+    </div>`).join('');
+}
+function addGD(){W().gdData.push({id:`GĐ${W().gdData.length+1}`,name:'Giai đoạn mới',status:'todo',note:''});renderGD();saveWeeks();}
+
+function renderCV(){
+  const w=W();
+  document.getElementById('cv-list').innerHTML=w.cvData.map((c,i)=>`
+    <div class="cv-row">
+      <div style="font-weight:700;color:#1B2F45"><span data-edit contenteditable="${ed()}" onblur="W().cvData[${i}].nd=this.textContent;saveWeeks()">${c.nd}</span></div>
+      <div style="color:#3D5167"><span data-edit contenteditable="${ed()}" onblur="W().cvData[${i}].kq=this.textContent;saveWeeks()">${c.kq}</span></div>
+      ${statusBadge(c.tt,i,'cv')}
+      <button class="del-btn" onclick="del(W().cvData,${i},renderCV)" title="Xóa">✕</button>
+    </div>`).join('') || (editMode ? '' : `<div style="font-size:13px;color:#B0BCC8;padding:10px 18px;">Chưa có đầu việc nào</div>`);
+}
+function addCV(){W().cvData.push({nd:'Nội dung mới',kq:'Kết quả thực hiện',tt:'todo'});renderCV();saveWeeks();}
+
+function renderPH(){
+  const w=W();
+  document.getElementById('ph-list').innerHTML=w.phData.map((p,i)=>{
+    const pct=p.total>0?Math.round(p.done/p.total*100):0;
+    const warn=pct<60;
+    return `<div class="phanhe-row">
+      <div style="font-weight:700;font-size:13px;color:#1B2F45"><span data-edit contenteditable="${ed()}" onblur="W().phData[${i}].name=this.textContent;saveWeeks()">${p.name}</span></div>
+      <div style="color:#64798F"><span data-edit contenteditable="${ed()}" onblur="W().phData[${i}].note=this.textContent;saveWeeks()">${p.note||''}</span></div>
+      <div style="font-size:12px;color:#3D5167">
+        <span data-edit contenteditable="${ed()}" style="font-weight:700" onblur="W().phData[${i}].done=parseInt(this.textContent)||0;renderPH();updateKPIs();saveWeeks()">${p.done}</span>
+        <span style="color:#94A4B5"> / </span>
+        <span data-edit contenteditable="${ed()}" onblur="W().phData[${i}].total=parseInt(this.textContent)||1;renderPH();updateKPIs();saveWeeks()">${p.total}</span>
+      </div>
+      <div>
+        <span style="font-size:15px;font-weight:700;color:${warn?'#B87A00':'#00876F'}">${pct}%</span>
+        <div class="pct-bar"><div class="pct-fill${warn?' warn':''}" style="width:${pct}%"></div></div>
+      </div>
+      <button class="del-btn" onclick="del(W().phData,${i},renderPH)" title="Xóa">✕</button>
+    </div>`;
+  }).join('');
+}
+function addPH(){W().phData.push({name:'Phân hệ mới',done:0,total:10,note:''});renderPH();updateKPIs();saveWeeks();}
+
+function renderKH(){
+  const w=W();
+  document.getElementById('kh-list').innerHTML=w.khData.map((k,i)=>`
+    <div class="kh-item">
+      <div class="kh-date"><span data-edit contenteditable="${ed()}" onblur="W().khData[${i}].date=this.textContent;saveWeeks()">${k.date||'—'}</span></div>
+      <div class="kh-text"><span data-edit contenteditable="${ed()}" onblur="W().khData[${i}].text=this.textContent;saveWeeks()">${k.text}</span></div>
+      <button class="del-btn" onclick="del(W().khData,${i},renderKH)" title="Xóa">✕</button>
+    </div>`).join('') || (editMode ? '' : `<div style="font-size:13px;color:#B0BCC8;padding:10px 0;">Chưa có kế hoạch nào</div>`);
+}
+function addKH(){W().khData.push({date:'',text:'Mô tả kế hoạch mới'});renderKH();saveWeeks();}
+
+function renderVD(){
+  const w=W();
+  document.getElementById('vd-list').innerHTML=w.vdData.map((v,i)=>`
+    <div class="row">
+      <div class="row-num">${i+1}</div>
+      <div class="row-text"><span data-edit contenteditable="${ed()}" onblur="W().vdData[${i}].text=this.textContent;saveWeeks()">${v.text}</span></div>
+      <button class="del-btn" onclick="del(W().vdData,${i},renderVD)" title="Xóa">✕</button>
+    </div>`).join('') || (editMode ? '' : `<div style="font-size:13px;color:#B0BCC8;padding:10px 0;">Không có vấn đề cần lưu ý</div>`);
+}
+function addVD(){W().vdData.push({text:'Mô tả vấn đề cần lưu ý'});renderVD();saveWeeks();}
+
+function updateKPIs(){
+  const w=W();
+  const totalDone=w.phData.reduce((s,p)=>s+p.done,0);
+  const totalAll=w.phData.reduce((s,p)=>s+p.total,0);
+  document.getElementById('kpiPhanHe').textContent=w.phData.length;
+  document.getElementById('kpiDone').textContent=totalDone;
+  document.getElementById('kpiTotalTasks').textContent=`/ ${totalAll}`;
+  document.getElementById('kpiPct').textContent= totalAll>0 ? Math.round(totalDone/totalAll*100) : 0;
+}
+
+function renderAll(){
+  renderHeader();renderHL();renderGD();renderCV();renderPH();renderKH();renderVD();updateKPIs();
+}
+
+function exportPDF(){
+  // Đảm bảo tắt edit mode khi xuất để PDF gọn gàng, không hiện dropdown/nút thừa
+  const wasEdit = editMode;
+  if(wasEdit){
+    editMode = false;
+    document.body.classList.remove('edit-mode');
+    document.getElementById('switchBtn').classList.remove('on');
+    document.querySelectorAll('[data-edit]').forEach(el => el.setAttribute('contenteditable','false'));
+  }
+  document.title = `HC_S1MEKONG_BaoCao_${currentWeek}`;
+  window.print();
+  if(wasEdit){
+    setTimeout(()=>{
+      editMode = true;
+      document.body.classList.add('edit-mode');
+      document.getElementById('switchBtn').classList.add('on');
+      document.querySelectorAll('[data-edit]').forEach(el => el.setAttribute('contenteditable','true'));
+    }, 300);
+  }
+}
+
+loadWeeks();
+renderWeekTabs();
+renderAll();
+</script>
+</body>
+</html>
